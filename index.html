@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Etsy Fee &amp; Profit Calculator (with minimum price finder)</title>
+<meta name="description" content="Free Etsy fee calculator. See transaction, payment processing, listing and Offsite Ads fees, your real profit per order, and the minimum price that hits your target margin.">
+<style>
+  :root{--ink:#1f2937;--mute:#6b7280;--acc:#0f766e;--accd:#115e59;--bg:#fafaf9;--card:#fff;--line:#e5e7eb;--lt:#ecfdf5}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px}
+  header{padding:56px 0 28px}
+  h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0 0 12px;letter-spacing:-.02em}
+  .sub{color:var(--mute);font-size:18px;margin:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;margin:20px 0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+  input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font:inherit;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--acc);border-color:var(--acc)}
+  details{margin-top:16px} summary{cursor:pointer;color:var(--acc);font-weight:600}
+  .out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
+  @media(max-width:640px){.out{grid-template-columns:1fr}}
+  .stat{background:var(--lt);border-radius:10px;padding:14px}
+  .stat b{display:block;font-size:24px;color:var(--accd)} .stat span{font-size:13px;color:var(--mute)}
+  .neg b{color:#b91c1c}
+  table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+  td{padding:7px 0;border-bottom:1px solid var(--line)} td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .minp{margin-top:16px;padding:14px;border:1px dashed var(--acc);border-radius:10px;background:#fff}
+  .cta{background:var(--ink);color:#fff;border-radius:14px;padding:32px;margin:32px 0}
+  .cta h2{margin:0 0 8px;font-size:26px}.cta p{color:#d1d5db}
+  .cta ul{padding-left:20px;color:#e5e7eb}
+  .btn{display:inline-block;background:#14b8a6;color:#052e2b;font-weight:700;text-decoration:none;padding:14px 26px;border-radius:10px;margin-top:8px}
+  .btn:hover{background:#2dd4bf}
+  h2{font-size:22px} footer{color:var(--mute);font-size:13px;padding:24px 0 48px}
+  .note{font-size:13px;color:var(--mute);margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Etsy fee &amp; profit calculator</h1>
+  <p class="sub">Enter one order. See every fee Etsy takes, what you actually keep, and the lowest price that still pays you.</p>
+</header>
+
+<div class="card">
+  <div class="grid">
+    <div><label for="price">Item price ($)</label><input id="price" type="number" step="0.01" min="0" value="24"></div>
+    <div><label for="qty">Quantity</label><input id="qty" type="number" step="1" min="1" value="1"></div>
+    <div><label for="shipc">Shipping you charge the buyer ($)</label><input id="shipc" type="number" step="0.01" min="0" value="5"></div>
+    <div><label for="shipp">Shipping you pay ($)</label><input id="shipp" type="number" step="0.01" min="0" value="4.2"></div>
+    <div><label for="cost">Your cost per item ($)</label><input id="cost" type="number" step="0.01" min="0" value="7.5"></div>
+    <div><label for="offsite">Sale came from an Offsite Ad?</label>
+      <select id="offsite"><option value="n">No</option><option value="y">Yes</option></select></div>
+    <div><label for="margin">Target profit margin (%)</label><input id="margin" type="number" step="1" min="0" max="90" value="30"></div>
+  </div>
+  <details>
+    <summary>Fee rates (edit if yours differ)</summary>
+    <div class="grid" style="margin-top:12px">
+      <div><label for="txn">Transaction fee (%)</label><input id="txn" type="number" step="0.1" value="6.5"></div>
+      <div><label for="pay">Payment processing (%)</label><input id="pay" type="number" step="0.1" value="3"></div>
+      <div><label for="payfix">Processing fixed fee ($)</label><input id="payfix" type="number" step="0.01" value="0.25"></div>
+      <div><label for="list">Listing fee per item ($)</label><input id="list" type="number" step="0.01" value="0.20"></div>
+      <div><label for="off">Offsite Ads fee (%)</label><input id="off" type="number" step="0.1" value="15"></div>
+    </div>
+    <p class="note">Defaults are US rates as last checked by the author. Etsy changes fees and they vary by country, so confirm in your Shop Manager.</p>
+  </details>
+</div>
+
+<div class="card" id="results" aria-live="polite">
+  <div class="out">
+    <div class="stat" id="s-profit"><b id="o-profit">-</b><span>Profit on this order</span></div>
+    <div class="stat"><b id="o-margin">-</b><span>Profit margin</span></div>
+    <div class="stat"><b id="o-fees">-</b><span>Total Etsy fees</span></div>
+  </div>
+  <table>
+    <tr><td>Order total (items + shipping)</td><td id="t-rev"></td></tr>
+    <tr><td>Transaction fee</td><td id="t-txn"></td></tr>
+    <tr><td>Payment processing</td><td id="t-pay"></td></tr>
+    <tr><td>Listing fee</td><td id="t-list"></td></tr>
+    <tr><td>Offsite Ads fee</td><td id="t-off"></td></tr>
+    <tr><td>Your item cost</td><td id="t-cost"></td></tr>
+    <tr><td>Shipping you paid</td><td id="t-ship"></td></tr>
+  </table>
+  <div class="minp"><b>Minimum item price for your target margin:</b> <span id="o-min"></span><br>
+    <span class="note">Based on the shipping, costs and fee rates above.</span></div>
+</div>
+
+<div class="cta">
+  <h2>Stop doing this one order at a time</h2>
+  <p>The <b>Etsy Profit Tracker</b> spreadsheet does this math for every order automatically and shows your monthly profit.</p>
+  <ul>
+    <li>Log orders in one tab, fees and profit are calculated for you</li>
+    <li>Monthly dashboard with revenue, fees, costs, profit and a chart</li>
+    <li>Built-in price calculator for new listings</li>
+    <li>Works in Excel and Google Sheets, editable fee rates, instant download</li>
+  </ul>
+  <a class="btn" href="https://secondtonone.gumroad.com/l/etsy-profit-tracker">Get the tracker - $12</a>
+</div>
+
+<h2>FAQ</h2>
+<p><b>Which Etsy fees does this include?</b> Transaction fee, payment processing (percentage plus fixed amount), the per-item listing fee and the optional Offsite Ads fee. It does not include currency conversion, regulatory fees, or taxes.</p>
+<p><b>Is the spreadsheet tax advice?</b> No. It is a bookkeeping aid. Check current fees in your Etsy Shop Manager and speak to an accountant for tax.</p>
+<p><b>Do you store my numbers?</b> No. The calculator runs entirely in your browser.</p>
+
+<footer>Not affiliated with or endorsed by Etsy. Etsy is a trademark of Etsy, Inc.</footer>
+</div>
+
+<script>
+// Pure fee math, shared by the page and the node tests.
+(function (root) {
+  function compute(o) {
+    const items = o.price * o.qty;
+    const revenue = items + o.shipCharged;
+    const txnFee = revenue * o.txn;
+    const payFee = revenue * o.pay + o.payFixed;
+    const listingFee = o.listFee * o.qty;
+    const offFee = o.offsite ? revenue * o.offRate : 0;
+    const fees = txnFee + payFee + listingFee + offFee;
+    const itemCost = o.cost * o.qty;
+    const profit = revenue - itemCost - o.shipPaid - fees;
+    const marginPct = revenue === 0 ? 0 : profit / revenue;
+
+    // Minimum per-item price so that profit = margin * revenue, for the same qty/shipping.
+    const rate = o.txn + o.pay + (o.offsite ? o.offRate : 0);
+    const denom = 1 - rate - o.margin;
+    let minPrice = null;
+    if (denom > 0.05) {
+      const fixed = itemCost + o.shipPaid + o.payFixed + listingFee;
+      const minRevenue = fixed / denom;
+      minPrice = Math.max(0, (minRevenue - o.shipCharged) / o.qty);
+    }
+    return { revenue, txnFee, payFee, listingFee, offFee, fees, itemCost, shipPaid: o.shipPaid, profit, marginPct, minPrice };
+  }
+  const api = { compute };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.EtsyCalc = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const usd = n => (n<0?'-':'') + '$' + Math.abs(n).toFixed(2);
+const ids = ['price','qty','shipc','shipp','cost','offsite','margin','txn','pay','payfix','list','off'];
+function run(){
+  const v = {};
+  ids.forEach(i => v[i] = $(i).value);
+  const r = EtsyCalc.compute({
+    price:+v.price||0, qty:Math.max(1,+v.qty||1), shipCharged:+v.shipc||0, shipPaid:+v.shipp||0,
+    cost:+v.cost||0, offsite:v.offsite==='y', margin:(+v.margin||0)/100,
+    txn:(+v.txn||0)/100, pay:(+v.pay||0)/100, payFixed:+v.payfix||0, listFee:+v.list||0, offRate:(+v.off||0)/100
+  });
+  $('o-profit').textContent = usd(r.profit);
+  $('s-profit').classList.toggle('neg', r.profit<0);
+  $('o-margin').textContent = (r.marginPct*100).toFixed(1)+'%';
+  $('o-fees').textContent = usd(r.fees);
+  $('t-rev').textContent = usd(r.revenue);
+  $('t-txn').textContent = usd(-r.txnFee);
+  $('t-pay').textContent = usd(-r.payFee);
+  $('t-list').textContent = usd(-r.listingFee);
+  $('t-off').textContent = usd(-r.offFee);
+  $('t-cost').textContent = usd(-r.itemCost);
+  $('t-ship').textContent = usd(-r.shipPaid);
+  $('o-min').textContent = r.minPrice===null ? 'Target margin is too high for these fees' : usd(r.minPrice) + ' per item';
+}
+ids.forEach(i => $(i).addEventListener('input', run));
+run();
+</script>
+</body>
+</html>
